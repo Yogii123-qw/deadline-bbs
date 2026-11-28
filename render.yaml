@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: deadline-bbs
+    env: node
+    buildCommand: npm ci && npm run build
+    startCommand: HTTP_PORT=$PORT TELNET_PORT=2323 node dist/server/main.js
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATA_DIR
+        value: /tmp/data
+      - key: FILES_DIR
+        value: /tmp/files
+      - key: PUBLIC_DIR
+        value: dist/public
+    healthCheckPath: /
+    autoDeploy: true

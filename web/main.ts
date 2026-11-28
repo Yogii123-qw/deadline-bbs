@@ -14,14 +14,13 @@ const termEl = document.getElementById('terminal');
 const statusDot = document.getElementById('status-dot');
 const statusText = document.getElementById('status-text');
 const reconnectBtn = document.getElementById('reconnect');
-const telnetCmd = document.getElementById('telnet-cmd');
+
+// The telnet hint in the footer stays as the static "telnet localhost 2323"
+// on purpose: public hosts (Render free) do not expose raw Telnet, so
+// showing this host's name here would mislead callers into a dead port.
 
 if (wrap === null || termEl === null || statusDot === null || statusText === null || reconnectBtn === null) {
   throw new Error('DeadLine BBS: page shell is missing required elements.');
-}
-
-if (telnetCmd !== null) {
-  telnetCmd.textContent = `telnet ${window.location.hostname || 'localhost'} 2323`;
 }
 
 const term = new Terminal({
