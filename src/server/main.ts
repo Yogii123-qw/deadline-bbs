@@ -173,13 +173,25 @@ async function main(): Promise<void> {
     onApi: apiHandler,
     onArchive: createArchiveHandler({ boards, nodeId }),
   });
-  const telnetServer = await startTelnetServer({ port: telnetPort, deps, onLog });
+  // Telnet is a bonus transport on hosts that only expose HTTP: if the
+  // Telnet port cannot bind, log a warning and keep the web terminal live
+  // instead of taking the whole process down.
+  let telnetServer: Awaited<ReturnType<typeof startTelnetServer>> | null = null;
+  try {
+    telnetServer = await startTelnetServer({ port: telnetPort, deps, onLog });
+  } catch (err: unknown) {
+    onWarning(
+      `Telnet listener failed to start (web terminal still live): ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
   syncEngine.start();
 
   console.log('');
   console.log('DeadLine BBS is answering.');
   console.log(`  Web terminal: http://localhost:${httpServer.port}/`);
-  console.log(`  Telnet:       telnet localhost ${telnetServer.port}`);
+  console.log(
+    `  Telnet:       ${telnetServer === null ? 'unavailable (listener failed to start)' : `telnet localhost ${telnetServer.port}`}`,
+  );
   console.log(`  Data:         ${dataDir}`);
   console.log(`  Files:        ${filesDir}`);
   console.log(`  Node id:      ${nodeId}`);
@@ -201,7 +213,7 @@ async function main(): Promise<void> {
     shuttingDown = true;
     void (async () => {
       syncEngine.stop();
-      await telnetServer.close();
+      if (telnetServer !== null) await telnetServer.close();
       await httpServer.close();
       wss.close();
       process.exit(0);
